@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cafe Chiffon, Cape Town (concept design)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-size:1.0625rem;line-height:1.5;overflow-x:hidden}
+canvas{display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.visit{position:relative;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:2.5rem;padding:clamp(3rem,8vw,6rem) clamp(1.2rem,6vw,6rem)}
+.visit h2{font-size:clamp(2rem,4vw,3.4rem);line-height:1;margin-bottom:1rem}
+.visit address{font-style:normal;font-size:1.2rem}
+.visit table{border-collapse:collapse;width:100%;max-width:26rem;font-variant-numeric:tabular-nums}
+.visit th,.visit td{text-align:left;font-weight:400;padding:.4rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.visit td{text-align:right}
+.visit tr.today th,.visit tr.today td{font-weight:800}
+.links{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}
+.links a{border:2px solid currentColor;border-radius:99px;padding:.55rem 1.2rem;text-decoration:none;font-weight:600}
+.links a:hover{text-decoration:underline}
+.status{margin:1rem 0;font-weight:600}
+.status::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.55rem;background:#e5533d}
+.status.open::before{background:#28b765}
+.status:empty{display:none}
+footer{position:relative;z-index:2;font-size:.85rem;padding:1.4rem clamp(1.2rem,6vw,6rem);border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+body{background:#ffd83d;color:#4a2508;font-family:Fredoka,"Trebuchet MS",sans-serif}
+.app{position:relative;min-height:100svh;display:grid;grid-template-columns:1fr 22rem;overflow:hidden}
+.play{position:relative;min-height:70svh}
+#c{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;left:0;right:0;bottom:1.4rem;text-align:center;pointer-events:none;font-weight:500}
+aside{background:#fffaf0;border-radius:2.5rem 0 0 2.5rem;padding:2rem 1.8rem;display:flex;flex-direction:column;justify-content:center;gap:1rem}
+h1{font-size:3.4rem;line-height:.95}
+.flav{display:grid;gap:.5rem}
+.flav button{display:flex;align-items:center;gap:.7rem;border:2px solid #4a2508;background:none;border-radius:99px;padding:.5rem 1rem;text-align:left}
+.flav button[aria-pressed=true]{background:#4a2508;color:#fffaf0}
+.flav i{width:1.1rem;height:1.1rem;border-radius:50%;background:var(--c);border:2px solid #fffaf0}
+#note{min-height:4.5em}
+#jig{border:0;border-radius:99px;background:#ff7f9f;font-weight:700;padding:.8rem}
+.visit{background:#4a2508;color:#fff3cf}footer{background:#4a2508;color:#fff3cf}
+@media(max-width:820px){.app{grid-template-columns:1fr}.play{min-height:58svh}aside{border-radius:2rem 2rem 0 0}.flav{grid-template-columns:1fr 1fr}.flav button{font-size:.92rem;padding:.45rem .6rem}}
+</style></head><body>
+<main>
+<section class="app">
+  <div class="play"><canvas id="c" aria-label="A wobbly 3D cake you can poke"></canvas><p class="tip">Poke the cake</p></div>
+  <aside>
+    <h1>Cafe Chiffon</h1>
+    <p>Japanese cheesecake, chiffon cakes and macarons in the Old Cape Quarter.</p>
+    <div class="flav" role="group" aria-label="Choose a cake"></div>
+    <p id="note" aria-live="polite"></p>
+    <button id="jig">Give it a wobble</button>
+  </aside>
+</section>
+<section class="visit" id="visit">
+<div><h2>Come for a slice</h2><address>Old Cape Quarter, 72 Waterkant Street<br>Green Point, Cape Town 8001</address><p class="status" data-status></p>
+<div class="links"><a href="https://maps.google.com/?q=Cafe+Chiffon+Cape+Town" target="_blank" rel="noopener">Get directions</a><a href="tel:+27680355552">Call +27 68 035 5552</a></div></div>
+<div><table><caption class="sr">Opening hours</caption><tbody data-hours></tbody></table><p data-holiday></p></div></section>
+<footer>Concept design. This is not the official Cafe Chiffon website. Details come from public listings read in January 2027 and may have changed.</footer>
+</main>
+<script>window.HOURS={"tz": "Africa/Johannesburg", "city": "Cape Town", "week": [null, [450, 1050], [450, 1050], [450, 1050], [450, 1050], [450, 1050], [480, 960]], "closed": null};</script>
+<script>
+(function(H){
+  const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const clock=m=>`${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,"0")} ${m<720?"am":"pm"}`;
+  function render(){
+    if(!H.week)return;
+    const p={};new Intl.DateTimeFormat("en-CA",{timeZone:H.tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+    const date=new Date(Date.UTC(+p.year,p.month-1,+p.day)),mins=+p.hour*60+ +p.minute,today=date.getUTCDay(),closed=H.closed||{};
+    const key=d=>d.toISOString().slice(0,10),t=H.week[today];let open=false,text="";
+    if(!closed[key(date)]&&t&&mins>=t[0]&&mins<t[1]){open=true;text=`Open now until ${clock(t[1])}`}
+    else for(let n=0;n<9;n++){const d=new Date(date.getTime()+n*864e5),w=H.week[d.getUTCDay()];
+      if(!w||closed[key(d)]||(n===0&&mins>=w[0]))continue;
+      text=`Closed now. Opens ${n===0?"today":n===1?"tomorrow":days[d.getUTCDay()]} at ${clock(w[0])}`;break}
+    document.querySelectorAll("[data-status]").forEach(e=>{e.classList.toggle("open",open);e.textContent=`${text} (${H.city} time)`});
+    const tb=document.querySelector("[data-hours]");
+    if(tb)tb.innerHTML=[1,2,3,4,5,6,0].map(w=>`<tr${w===today?' class="today"':""}><th scope="row">${days[w]}</th><td>${H.week[w]?clock(H.week[w][0])+" to "+clock(H.week[w][1]):"Closed"}</td></tr>`).join("");
+    const n=document.querySelector("[data-holiday]");
+    if(n)n.textContent=closed[key(date)]?`Listed as closed today, ${closed[key(date)]}.`:"";
+  }
+  render();setInterval(render,30000);
+})(window.HOURS);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const V3=(a)=>new THREE.Vector3(...a);
+const damp=THREE.MathUtils.damp, clamp=THREE.MathUtils.clamp, lerp=THREE.MathUtils.lerp;
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+function stage(id,{fov=32,need=1.2,needNarrow=.8,shift=[0,0],shiftNarrow=[0,0],shadow=10,exposure=.95,sunColor=0xfff0dd,sunPos=[-5,11,7]}={}){
+  const canvas=document.getElementById(id);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=exposure;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene();
+  scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+  const camera=new THREE.PerspectiveCamera(fov,1,.1,300);
+  const sun=new THREE.DirectionalLight(sunColor,1.6);
+  sun.position.set(...sunPos);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;
+  Object.assign(sun.shadow.camera,{left:-shadow,right:shadow,top:shadow,bottom:-shadow,near:.5,far:80});
+  scene.add(sun,sun.target);
+  const S={canvas,renderer,scene,camera,sun,narrow:false,px:0,py:0,dragging:false};
+  function fit(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+    S.narrow=innerWidth<=820;renderer.setSize(w,h,false);camera.aspect=w/h;
+    const n=S.narrow?needNarrow:need,[ox,oy]=S.narrow?shiftNarrow:shift;
+    camera.fov=w/h<n?2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(fov/2))*n/(w/h))):fov;
+    camera.setViewOffset(w,h,-ox*w,oy*h,w,h);
+  }
+  new ResizeObserver(fit).observe(canvas);fit();
+  /* drag and tap on the canvas; vertical swipes still scroll the page */
+  canvas.style.touchAction="pan-y";
+  const drags=[],ray=new THREE.Raycaster();let down=null;
+  const ndc=e=>{const r=canvas.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1)};
+  let pickables=[],onTap=null;
+  const find=e=>{ray.setFromCamera(ndc(e),camera);
+    for(const h of ray.intersectObjects(pickables,true)){let o=h.object;while(o){if(o.userData.id!==undefined)return {id:o.userData.id,point:h.point,object:o};o=o.parent}}return null};
+  canvas.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};S.dragging=true});
+  addEventListener("pointermove",e=>{
+    S.px=e.clientX/innerWidth-.5;S.py=e.clientY/innerHeight-.5;
+    if(down){drags.forEach(f=>f(e.clientX-down.lx,e.clientY-down.ly,e));down.lx=e.clientX;down.ly=e.clientY}
+    else if(e.target===canvas&&pickables.length)canvas.style.cursor=find(e)?"pointer":"grab";
+  });
+  addEventListener("pointerup",e=>{
+    if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<9&&onTap){const h=find(e);if(h)onTap(h.id,h)}
+    down=null;S.dragging=false;
+  });
+  addEventListener("pointercancel",()=>{down=null;S.dragging=false});
+  S.drag=f=>drags.push(f);
+  S.tap=(objs,f)=>{pickables=objs;onTap=f};
+  S.loop=f=>{
+    let seen=true,t=0;const clock=new THREE.Clock();
+    new IntersectionObserver(v=>seen=v[0].isIntersecting).observe(canvas);
+    renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(!seen)return;if(!still)t+=dt;f(t,still?1:dt);renderer.render(scene,camera)});
+  };
+  return S;
+}
+
+const M=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.62,envMapIntensity:.6,...o});
+const mm=c=>Array.isArray(c)||c&&c.isMaterial?c:M(c);
+function add(p,geo,c,pos=[0,0,0],rot,scale){
+  const m=new THREE.Mesh(geo,mm(c));m.position.set(...pos);if(rot)m.rotation.set(...rot);if(scale)m.scale.set(...scale);
+  m.castShadow=m.receiveShadow=true;p.add(m);return m;
+}
+const group=(p,pos=[0,0,0],id)=>{const g=new THREE.Group();g.position.set(...pos);if(id!==undefined)g.userData.id=id;p.add(g);return g};
+const box=(p,w,h,d,c,pos,rot)=>add(p,new THREE.BoxGeometry(w,h,d),c,pos,rot);
+const cyl=(p,rt,rb,h,c,pos,seg=40,rot)=>add(p,new THREE.CylinderGeometry(rt,rb,h,seg),c,pos,rot);
+const ball=(p,r,c,pos,scale)=>add(p,new THREE.SphereGeometry(r,28,20),c,pos,null,scale);
+const ring=(p,r,tube,c,pos,arc=Math.PI*2,rot)=>add(p,new THREE.TorusGeometry(r,tube,14,64,arc),c,pos,rot);
+const lathe=(p,pts,c,pos,seg=64)=>add(p,new THREE.LatheGeometry(pts.map(a=>new THREE.Vector2(...a)),seg),c,pos);
+function lumpy(geo,amt,f=4){
+  const p=geo.attributes.position,v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);
+    const n=Math.sin(v.x*f*1.7+1)*Math.sin(v.y*f*2.3+2)*Math.sin(v.z*f*1.9+3)+.5*Math.sin((v.x+v.z)*f*3.1);
+    v.multiplyScalar(1+n*amt);p.setXYZ(i,v.x,v.y,v.z)}
+  geo.computeVertexNormals();return geo;
+}
+function canvasTex(w,h,draw){
+  const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function plate(p,r,color,pos){return lathe(p,[[0,0],[r*.75,0],[r,.1],[r*.98,.14],[r*.74,.06],[0,.06]],color,pos)}
+function cup(p,{pos=[0,0,0],s=1,china=0xfff8f0,liquid=0x8a5130,art=true}={}){
+  const g=group(p,pos);g.scale.setScalar(s);
+  const m=M(china,{roughness:.25,side:THREE.DoubleSide});
+  lathe(g,[[0,0],[.42,0],[.6,.2],[.72,.8],[.7,.86],[.65,.82],[.55,.3],[0,.18]],m);
+  ring(g,.28,.075,m,[.68,.48,0],Math.PI*1.25,[0,0,-Math.PI*.62]);
+  const top=art?canvasTex(256,256,(x)=>{x.fillStyle="#"+new THREE.Color(liquid).getHexString();x.fillRect(0,0,256,256);
+    x.fillStyle="#fff3e4";x.translate(128,128);x.beginPath();x.moveTo(0,68);x.bezierCurveTo(-105,-5,-52,-85,0,-34);x.bezierCurveTo(52,-85,105,-5,0,68);x.fill()}):null;
+  add(g,new THREE.CircleGeometry(.655,48),M(art?0xffffff:liquid,{map:top,roughness:.4}),[0,.76,0],[-Math.PI/2,0,0]);
+  return g;
+}
+function glass(p,{pos=[0,0,0],s=1,liquid=0xc9976b,ice=false,straw}={}){
+  const g=group(p,pos);g.scale.setScalar(s);
+  cyl(g,.47,.4,1.05,M(liquid,{roughness:.3}),[0,.56,0]);
+  if(ice)for(let i=0;i<5;i++)box(g,.24,.24,.24,M(0xeaf6ff,{transparent:true,opacity:.75,roughness:.1}),[Math.cos(i*1.9)*.22,1.1+(i%2)*.09,Math.sin(i*1.9)*.22],[i,i*2,i]);
+  add(g,new THREE.CylinderGeometry(.54,.45,1.45,40,1,true),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.22,roughness:.05,side:THREE.DoubleSide,depthWrite:false}),[0,.73,0]).castShadow=false;
+  ring(g,.54,.018,M(0xffffff,{roughness:.1}),[0,1.46,0],Math.PI*2,[Math.PI/2,0,0]);
+  if(straw!==undefined)cyl(g,.04,.04,2,straw,[.12,1.25,0],12,[0,0,-.18]);
+  return g;
+}
+function croissant(p,{pos=[0,0,0],s=1,a:col1=0xa95a14,b:col2=0xeab055}={}){
+  const g=group(p,pos);g.scale.setScalar(s);
+  const U=110,W=32,P=[],C=[],I=[],d=new THREE.Color(col1),l=new THREE.Color(col2),c=new THREE.Color();
+  for(let i=0;i<=U;i++)for(let j=0;j<=W;j++){
+    const u=i/U*2-1,th=j/W*Math.PI*2,an=u*1.25,R=.56*(1-Math.pow(Math.abs(u),1.7)*.9);
+    const f=Math.pow(Math.abs(Math.sin((u*3.5+.22*Math.cos(th)+.5)*Math.PI)),.4),r=R*(.8+.2*f),side=Math.cos(th)*r*1.12;
+    P.push(Math.sin(an)*(1.05-side),R*.75+Math.sin(th)*r*.82,(1-Math.cos(an))*1.05+Math.cos(an)*side-.35);
+    c.copy(d).lerp(l,f*(.65+.35*Math.max(0,Math.sin(th))));C.push(c.r,c.g,c.b);
+    if(i<U&&j<W){const k=i*(W+1)+j;I.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(P,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(C,3));geo.setIndex(I);geo.computeVertexNormals();
+  add(g,geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,side:THREE.DoubleSide}));
+  return g;
+}
+function scatter(p,n,r,y,c,size=.05){for(let i=0;i<n;i++){const a=rnd()*6.283,q=Math.sqrt(rnd())*r;
+  add(p,new THREE.DodecahedronGeometry(size*(.6+rnd()*.8)),c,[Math.cos(a)*q,y,Math.sin(a)*q],[rnd()*3,rnd()*3,0])}}
+
+const S=stage("c",{need:1.15,needNarrow:1,shadow:7});
+const F=[
+ ["Japanese cheesecake","#f7c65a","#b96a1c","The one to try first: tall, light and soufflé-soft."],
+ ["Matcha chiffon","#b9d27a","#dfeab6","Airy sponge with green tea."],
+ ["Earl Grey chiffon","#e9cfa0","#b99878","A best seller, scented with bergamot."],
+ ["Rose and lychee","#ffc2cf","#ff8aa6","A monthly favourite. Flavours change, so ask."],
+ ["Chocolate cherry","#8a5138","#4a2012","Rich cocoa with cherry, still light."]];
+const stand=group(S.scene,[0,-1.2,0]);
+plate(stand,2.6,0xfffaf0);
+const cake=group(stand,[0,.08,0],0);
+const side=M(F[0][1],{roughness:.75}),top=M(F[0][2],{roughness:.4});
+const body=add(cake,new THREE.LatheGeometry([[0,0],[1.6,0],[1.72,.12],[1.74,1.35],[1.68,1.55],[1.52,1.66]].map(a=>new THREE.Vector2(...a)),72),side);
+const cap=add(cake,new THREE.LatheGeometry([[1.52,1.66],[1.2,1.76],[.6,1.83],[0,1.85]].map(a=>new THREE.Vector2(...a)),72),top);
+const berries=[];
+for(let i=0;i<7;i++){const a=i/7*6.283;const b=ball(cake,.2,0xd62246,[Math.cos(a)*1.05,1.93,Math.sin(a)*1.05]);berries.push(b)}
+const parts=[body,cap].map(m=>({g:m.geometry,base:m.geometry.attributes.position.array.slice()}));
+const home=berries.map(b=>b.position.clone());
+const macs=[[-2.9,.9,0xff9db3],[2.9,.6,0xa9d6a0],[2.4,-1.7,0xc6b2ee],[-2.5,-1.6,0xffc27a]].map(([x,z,c],i)=>{
+  const g=group(stand,[x,.3,z],i+1);const m=M(c,{roughness:.5});
+  ball(g,.5,m,[0,.17,0],[1,.42,1]);cyl(g,.46,.46,.12,0xfff3da,[0,0,0]);ball(g,.5,m,[0,-.17,0],[1,.42,1]);g.userData.j=0;return g});
+/* spring wobble: x and z lean, y squash */
+const sp={x:0,z:0,y:0,vx:0,vz:0,vy:0};
+const poke=(dx=(rnd()-.5)*2,dz=(rnd()-.5)*2)=>{sp.vx+=dx*2.4;sp.vz+=dz*2.4;sp.vy-=2.8};
+S.tap([cake,...macs],(id,h)=>{if(id===0){const p=cake.worldToLocal(h.point.clone());poke(-p.x*.6,-p.z*.6)}else macs[id-1].userData.j=1});
+document.getElementById("jig").onclick=()=>poke();
+const row=document.querySelector(".flav"),note=document.getElementById("note");
+let cur=0;const target=[new THREE.Color(F[0][1]),new THREE.Color(F[0][2])];
+F.forEach((f,i)=>{const b=document.createElement("button");b.innerHTML=`<i style="--c:${f[1]}"></i>${f[0]}`;b.setAttribute("aria-pressed",i===0);
+  b.onclick=()=>{cur=i;target[0].set(f[1]);target[1].set(f[2]);note.textContent=f[3];[...row.children].forEach((c,j)=>c.setAttribute("aria-pressed",i===j));poke(0,.5)};row.appendChild(b)});
+note.textContent=F[0][3];
+let spin=0;S.drag(dx=>{spin+=dx*.008;sp.vx+=dx*.03});
+let first=true;
+S.loop((t,dt)=>{
+  if(first){first=false;if(!still)poke(.6,.2)}
+  const h=still?0:dt;
+  for(const k of ["x","z","y"]){sp["v"+k]+=(-90*sp[k]-3.2*sp["v"+k])*h;sp[k]+=sp["v"+k]*h}
+  const warp=(x,y,z,out)=>{const q=y/1.85,bulge=1-sp.y*.5*Math.sin(Math.min(q,1)*Math.PI);
+    return out.set(x*bulge+sp.x*q*q,y*(1+sp.y*.6),z*bulge+sp.z*q*q)};
+  const v=new THREE.Vector3();
+  parts.forEach(({g,base})=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){warp(base[i*3],base[i*3+1],base[i*3+2],v);p.setXYZ(i,v.x,v.y,v.z)}p.needsUpdate=true;g.computeVertexNormals()});
+  berries.forEach((b,i)=>warp(home[i].x,home[i].y,home[i].z,b.position));
+  side.color.lerp(target[0],1-Math.exp(-6*dt));top.color.lerp(target[1],1-Math.exp(-6*dt));
+  macs.forEach(m=>{const u=m.userData;u.j=Math.max(0,u.j-dt);m.position.y=.3+Math.sin(u.j*Math.PI)*1.4;m.rotation.x=u.j*6.283});
+  stand.rotation.y=spin+Math.sin(t*.25)*.2;
+  S.camera.position.set(S.px,4.6-S.py*.6,10.2);S.camera.lookAt(0,-.1,0);
+});
+</script></body></html>
